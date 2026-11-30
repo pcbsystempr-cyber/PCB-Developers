@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="pageTitle">Programmer Records</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .admin-only {
+            display: none !important;
+        }
+        .admin-visible .admin-only {
+            display: block !important;
+        }
+        .admin-btn {
+            background: var(--gradient);
+            color: var(--white);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .admin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .programmer-projects {
+            text-align: left;
+            margin-top: 1rem;
+        }
+        .programmer-projects h4 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+        }
+        .programmer-projects ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .programmer-projects li {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            padding: 0.3rem 0;
+            border-bottom: 1px solid var(--light-bg);
+        }
+        .programmer-projects li:last-child {
+            border-bottom: none;
+        }
+        .edit-btn, .delete-btn {
+            position: absolute;
+            top: 10px;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+        body.admin-visible .edit-btn, body.admin-visible .delete-btn {
+            opacity: 1;
+        }
+        .edit-btn {
+            right: 10px;
+            background: var(--primary-color);
+            color: var(--white);
+        }
+        .delete-btn {
+            right: 70px;
+            background: #ef4444;
+            color: var(--white);
+        }
+        .edit-btn:hover {
+            transform: translateY(-2px);
+        }
+        .delete-btn:hover {
+            transform: translateY(-2px);
+        }
+        .edit-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+        .edit-modal.active {
+            display: flex;
+        }
+        .edit-modal-content {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .edit-modal-content h3 {
+            margin-bottom: 1.5rem;
+            color: var(--text-dark);
+        }
+        .edit-modal-content .form-group {
+            margin-bottom: 1rem;
+        }
+        .edit-modal-content label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+        .edit-modal-content input, .edit-modal-content textarea, .edit-modal-content select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+        .edit-modal-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .edit-modal-buttons button {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .edit-modal-buttons button:hover {
+            transform: translateY(-2px);
+        }
+        .save-btn {
+            background: var(--gradient);
+            color: var(--white);
+        }
+        .cancel-btn {
+            background: #e2e8f0;
+            color: var(--text-dark);
+        }
+        .admin-menu-wrap {
+            position: relative;
+            display: inline-block;
+        }
+        .admin-dropdown {
+            display: none;
+            position: absolute;
+            top: 110%;
+            right: 0;
+            min-width: 180px;
+            background: var(--white);
+            border: 1px solid var(--light-bg);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            z-index: 100;
+            padding: 0.5rem 0;
+        }
+        body.admin-visible .admin-menu-wrap:hover .admin-dropdown,
+        .admin-dropdown:focus-within {
+            display: block;
+        }
+        .admin-dropdown-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            color: var(--text-dark);
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: normal;
+        }
+        .admin-dropdown-item:hover {
+            background: var(--light-bg);
+        }
+        .admin-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+        .admin-modal-overlay.active {
+            display: flex;
+        }
+        .admin-modal {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 2.5rem;
+            min-width: 360px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .admin-modal h2 {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: var(--text-dark);
+            font-size: 1.6rem;
+        }
+        .admin-modal input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--light-bg);
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+        .admin-modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .admin-modal-actions .admin-btn {
+            padding: 12px 28px;
+            flex: 1;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-modal-overlay" id="adminModalOverlay">
+        <div class="admin-modal" id="adminModal">
+            <h2 data-i18n="adminLogin">Admin Login</h2>
+            <input type="password" id="adminPasswordInput" placeholder="Enter password" data-i18n-placeholder="enterPassword" autocomplete="off">
+            <div class="admin-modal-actions">
+                <button class="admin-btn" id="adminModalCancel" data-i18n="cancel">Cancel</button>
+                <button class="admin-btn" id="adminModalLogin" data-i18n="login">Login</button>
+            </div>
+        </div>
+    </div>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <div class="logo">
+                    <a href="#">
+                        <img src="LOGO6.png" alt="Logo" class="logo-image">
+                        <span class="logo-title">PCB Developers</span>
+                    </a>
+                </div>
+                <ul class="nav-menu" id="navMenu">
+                    <li><a href="#programmers" data-i18n="navProgrammers">Programmers</a></li>
+                    <li><a href="#projects" data-i18n="navProjects">Projects</a></li>
+                    <li><a href="#media" data-i18n="navMedia">Media</a></li>
+                    <li class="nav-action">
+                        <button class="lang-toggle" id="langToggle" type="button" aria-label="Switch language / Cambiar idioma">
+                            <span class="lang-opt" data-lang="en">EN</span>
+                            <span class="lang-sep">/</span>
+                            <span class="lang-opt" data-lang="es">ES</span>
+                        </button>
+                    </li>
+                    <li class="admin-menu-wrap nav-action">
+                        <button class="admin-btn" id="adminToggle">Admin</button>
+                    </li>
+                </ul>
+                <button class="hamburger" id="hamburger" type="button" aria-label="Menu" aria-controls="navMenu" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <h1>PCB Developers</h1>
+            <p class="subtitle" data-i18n-html="heroSubtitle">¿Quién somos?<br><br>Somos un grupo de estudiantes programadores que trabajamos para mejorar el funcionamiento y acceso a la información de la escuela.<br><br>Nuestra meta es automatizar, agilizar y ayudar al ambiente escolar a través de nuestras páginas web.</p>
+        </div>
+    </section>
+
+    <section class="news" id="projects">
+        <div class="container">
+            <h2 data-i18n="projectsTitle">Projects</h2>
+            <div class="news-grid" id="projectsList">
+                <div class="news-card">
+                    <div class="news-image" style="background: var(--gradient);">
+                        <span style="font-size:4rem;color:var(--white);">&#128187;</span>
+                    </div>
+                    <div class="news-content">
+                        <h4>E-Commerce Platform</h4>
+                        <p class="project-author" data-programmer="Alice Johnson">by Alice Johnson</p>
+                        <p data-i18n="sampleDesc1">A full-featured online shopping platform with payment integration.</p>
+                    </div>
+                </div>
+                <div class="news-card">
+                    <div class="news-image" style="background: var(--gradient-2);">
+                        <span style="font-size:4rem;color:var(--white);">&#127760;</span>
+                    </div>
+                    <div class="news-content">
+                        <h4>Company Website Redesign</h4>
+                        <p class="project-author" data-programmer="Bob Smith">by Bob Smith</p>
+                        <p data-i18n="sampleDesc2">Modern responsive website with interactive animations.</p>
+                    </div>
+                </div>
+                <div class="news-card">
+                    <div class="news-image" style="background: var(--gradient-3);">
+                        <span style="font-size:4rem;color:var(--white);">&#9851;</span>
+                    </div>
+                    <div class="news-content">
+                        <h4>API Gateway Service</h4>
+                        <p class="project-author" data-programmer="Carol Williams">by Carol Williams</p>
+                        <p data-i18n="sampleDesc3">Scalable microservices architecture with load balancing.</p>
+                    </div>
+                </div>
+                <div class="news-card">
+                    <div class="news-image" style="background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);">
+                        <span style="font-size:4rem;color:var(--white);">&#128736;</span>
+                    </div>
+                    <div class="news-content">
+                        <h4>CI/CD Pipeline</h4>
+                        <p class="project-author" data-programmer="David Brown">by David Brown</p>
+                        <p data-i18n="sampleDesc4">Automated deployment pipeline with testing and monitoring.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="add-form admin-only" style="background: var(--light-bg); padding: 2rem; border-radius: 15px; margin-top: 3rem;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem; color: var(--text-dark);" data-i18n="addNewProject">Add New Project</h3>
+                <form id="addProjectForm">
+                    <div class="form-group">
+                        <label for="projectName" data-i18n="projectName">Project Name</label>
+                        <input type="text" id="projectName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="projectProgrammer" data-i18n="programmer">Programmer</label>
+                        <input type="text" id="projectProgrammer" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="projectDescription" data-i18n="description">Description</label>
+                        <textarea id="projectDescription" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="projectIcon" data-i18n="iconEmoji">Icon / Emoji</label>
+                        <input type="text" id="projectIcon" value="💻" required>
+                    </div>
+                    <button type="submit" class="submit-service-btn" data-i18n="addProjectBtn">Add Project</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="about" id="media">
+        <div class="container">
+            <h2 data-i18n="mediaTitle">Media Gallery (Videos & Photos)</h2>
+            <div class="media-carousel" id="mediaCarousel">
+                <div class="media-track" id="mediaTrack">
+                    <div class="media-slide">
+                        <div class="project-card">
+                            <div class="project-image">
+                                <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df945?w=600&h=400&fit=crop" alt="Coding Setup" style="width:100%;height:100%;object-fit:cover;">
+                            </div>
+                            <div class="project-content">
+                                <p data-i18n="sampleCap1">Coding Setup</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="media-slide">
+                        <div class="project-card">
+                            <div class="project-image">
+                                <img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600&h=400&fit=crop" alt="Laptop Code" style="width:100%;height:100%;object-fit:cover;">
+                            </div>
+                            <div class="project-content">
+                                <p data-i18n="sampleCap2">Laptop Code</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="media-slide">
+                        <div class="project-card">
+                            <div class="project-image">
+                                <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=600&h=400&fit=crop" alt="Programming" style="width:100%;height:100%;object-fit:cover;">
+                            </div>
+                            <div class="project-content">
+                                <p data-i18n="sampleCap3">Programming</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="media-slide">
+                        <div class="project-card">
+                            <div class="project-image">
+                                <img src="https://images.unsplash.com/photo-1504639725590-34d0894ea315?w=600&h=400&fit=crop" alt="Workspace" style="width:100%;height:100%;object-fit:cover;">
+                            </div>
+                            <div class="project-content">
+                                <p data-i18n="sampleCap4">Workspace</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="media-slide">
+                        <div class="project-card">
+                            <div class="project-image">
+                                <video controls style="width:100%;height:100%;object-fit:cover;">
+                                    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                            </div>
+                            <div class="project-content">
+                                <p data-i18n="sampleCap5">Demo Video</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="media-slide">
+                        <div class="project-card">
+                            <div class="project-image">
+                                <video controls style="width:100%;height:100%;object-fit:cover;">
+                                    <source src="https://www.w3schools.com/html/movie.mp4" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                            </div>
+                            <div class="project-content">
+                                <p data-i18n="sampleCap6">Project Demo</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="media-nav media-prev" id="mediaPrev">&#10094;</button>
+                <button class="media-nav media-next" id="mediaNext">&#10095;</button>
+                <div class="media-dots" id="mediaDots"></div>
+            </div>
+
+            <div class="add-form admin-only" style="background: var(--light-bg); padding: 2rem; border-radius: 15px; margin-top: 3rem;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem; color: var(--text-dark);" data-i18n="addNewMedia">Add New Media</h3>
+                <form id="addMediaForm">
+                    <div class="form-group">
+                        <label for="mediaType" data-i18n="mediaType">Media Type</label>
+                        <select id="mediaType" required>
+                            <option value="photo" data-i18n="photo">Photo</option>
+                            <option value="video" data-i18n="video">Video</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="mediaFile" data-i18n="uploadFromDevice">Upload from Device</label>
+                        <input type="file" id="mediaFile" accept="image/*,video/*" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="mediaCaption" data-i18n="caption">Caption</label>
+                        <input type="text" id="mediaCaption" required>
+                    </div>
+                    <button type="submit" class="submit-service-btn" data-i18n="addMediaBtn">Add Media</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="student-projects" id="programmers">
+        <div class="container">
+            <h2 data-i18n="programmersTitle">Programmers</h2>
+            <div class="projects-grid" id="programmersGrid">
+                <div class="project-card" data-name="Alice Johnson" data-role="Full Stack Developer">
+                    <div class="project-image">
+                        <img src="https://i.pravatar.cc/300?img=1" alt="Alice Johnson" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div class="project-content">
+                        <h3>Alice Johnson</h3>
+                        <p class="project-author">Full Stack Developer</p>
+                        <div class="programmer-projects">
+                            <h4 data-i18n="projectsLabel">Projects:</h4>
+                            <ul></ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="project-card" data-name="Bob Smith" data-role="Frontend Developer">
+                    <div class="project-image">
+                        <img src="https://i.pravatar.cc/300?img=3" alt="Bob Smith" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div class="project-content">
+                        <h3>Bob Smith</h3>
+                        <p class="project-author">Frontend Developer</p>
+                        <div class="programmer-projects">
+                            <h4 data-i18n="projectsLabel">Projects:</h4>
+                            <ul></ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="project-card" data-name="Carol Williams" data-role="Backend Developer">
+                    <div class="project-image">
+                        <img src="https://i.pravatar.cc/300?img=5" alt="Carol Williams" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div class="project-content">
+                        <h3>Carol Williams</h3>
+                        <p class="project-author">Backend Developer</p>
+                        <div class="programmer-projects">
+                            <h4 data-i18n="projectsLabel">Projects:</h4>
+                            <ul></ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="project-card" data-name="David Brown" data-role="DevOps Engineer">
+                    <div class="project-image">
+                        <img src="https://i.pravatar.cc/300?img=8" alt="David Brown" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div class="project-content">
+                        <h3>David Brown</h3>
+                        <p class="project-author">DevOps Engineer</p>
+                        <div class="programmer-projects">
+                            <h4 data-i18n="projectsLabel">Projects:</h4>
+                            <ul></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="add-form admin-only" style="background: var(--light-bg); padding: 2rem; border-radius: 15px; margin-top: 3rem;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem; color: var(--text-dark);" data-i18n="addNewProgrammer">Add New Programmer</h3>
+                <form id="addProgrammerForm">
+                    <div class="form-group">
+                        <label for="programmerName" data-i18n="name">Name</label>
+                        <input type="text" id="programmerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="programmerRole" data-i18n="role">Role</label>
+                        <input type="text" id="programmerRole" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="programmerPhoto" data-i18n="uploadPhoto">Upload Photo from Device</label>
+                        <input type="file" id="programmerPhoto" accept="image/*" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="programmerProjectName" data-i18n="projectNameOptional">Project Name (optional)</label>
+                        <input type="text" id="programmerProjectName" placeholder="Enter a project name" data-i18n-placeholder="projectNamePlaceholder">
+                    </div>
+                    <button type="submit" class="submit-service-btn" data-i18n="addProgrammerBtn">Add Programmer</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p data-i18n="footer">Programmer Records System</p>
+        </div>
+    </footer>
+
+    <div class="edit-modal" id="editModal">
+        <div class="edit-modal-content">
+            <h3 id="editModalTitle">Edit</h3>
+            <div id="editModalBody"></div>
+            <div class="edit-modal-buttons">
+                <button class="save-btn" id="saveEditBtn" data-i18n="save">Save</button>
+                <button class="cancel-btn" id="cancelEditBtn" data-i18n="cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+        const SUPABASE_URL = 'https://hamclpwevqkisaznrchk.supabase.co'
+        const SUPABASE_ANON_KEY = 'sb_publishable_urChP_ZYtjOjMoGUWAKVxQ_KLdfHnVz'
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+        const ADMIN_PASSWORD = 'admin123';
+        let isAdmin = false;
+
+        /* ================= Translations (EN / ES) ================= */
+        const translations = {
+            en: {
+                pageTitle: 'Programmer Records',
+                navProgrammers: 'Programmers',
+                navProjects: 'Projects',
+                navMedia: 'Media',
+                adminLogin: 'Admin Login',
+                enterPassword: 'Enter password',
+                cancel: 'Cancel',
+                login: 'Login',
+                save: 'Save',
+                edit: 'Edit',
+                delete: 'Delete',
+                heroSubtitle: 'Who are we?<br><br>We are a group of student programmers working to improve how our school runs and how its information is accessed.<br><br>Our goal is to automate, streamline and support the school environment through our websites.',
+                projectsTitle: 'Projects',
+                addNewProject: 'Add New Project',
+                projectName: 'Project Name',
+                programmer: 'Programmer',
+                description: 'Description',
+                iconEmoji: 'Icon / Emoji',
+                addProjectBtn: 'Add Project',
+                mediaTitle: 'Media Gallery (Videos & Photos)',
+                addNewMedia: 'Add New Media',
+                mediaType: 'Media Type',
+                photo: 'Photo',
+                video: 'Video',
+                uploadFromDevice: 'Upload from Device',
+                caption: 'Caption',
+                addMediaBtn: 'Add Media',
+                programmersTitle: 'Programmers',
+                addNewProgrammer: 'Add New Programmer',
+                name: 'Name',
+                role: 'Role',
+                uploadPhoto: 'Upload Photo from Device',
+                projectNameOptional: 'Project Name (optional)',
+                projectNamePlaceholder: 'Enter a project name',
+                addProgrammerBtn: 'Add Programmer',
+                footer: 'Programmer Records System',
+                projectsLabel: 'Projects:',
+                by: 'by',
+                editProgrammer: 'Edit Programmer',
+                editProject: 'Edit Project',
+                editMedia: 'Edit Media',
+                projectsPerLine: 'Projects (one per line)',
+                replaceMedia: 'Replace Media',
+                incorrectPassword: 'Incorrect password',
+                selectPhoto: 'Please select a photo',
+                selectFile: 'Please select a file',
+                errorSavingProgrammer: 'Error saving programmer',
+                errorSavingProject: 'Error saving project',
+                errorSavingMedia: 'Error saving media',
+                errorUpdating: 'Error updating',
+                errorDeleting: 'Error deleting',
+                confirmDelete: 'Are you sure you want to delete this?',
+                roleFullStack: 'Full Stack Developer',
+                roleFrontend: 'Frontend Developer',
+                roleBackend: 'Backend Developer',
+                roleDevOps: 'DevOps Engineer',
+                sampleDesc1: 'A full-featured online shopping platform with payment integration.',
+                sampleDesc2: 'Modern responsive website with interactive animations.',
+                sampleDesc3: 'Scalable microservices architecture with load balancing.',
+                sampleDesc4: 'Automated deployment pipeline with testing and monitoring.',
+                sampleCap1: 'Coding Setup',
+                sampleCap2: 'Laptop Code',
+                sampleCap3: 'Programming',
+                sampleCap4: 'Workspace',
+                sampleCap5: 'Demo Video',
+                sampleCap6: 'Project Demo'
+            },
+            es: {
+                pageTitle: 'Registro de Programadores',
+                navProgrammers: 'Programadores',
+                navProjects: 'Proyectos',
+                navMedia: 'Multimedia',
+                adminLogin: 'Acceso de Administrador',
+                enterPassword: 'Introduce la contraseña',
+                cancel: 'Cancelar',
+                login: 'Entrar',
+                save: 'Guardar',
+                edit: 'Editar',
+                delete: 'Eliminar',
+                heroSubtitle: '¿Quién somos?<br><br>Somos un grupo de estudiantes programadores que trabajamos para mejorar el funcionamiento y acceso a la información de la escuela.<br><br>Nuestra meta es automatizar, agilizar y ayudar al ambiente escolar a través de nuestras páginas web.',
+                projectsTitle: 'Proyectos',
+                addNewProject: 'Añadir Nuevo Proyecto',
+                projectName: 'Nombre del Proyecto',
+                programmer: 'Programador',
+                description: 'Descripción',
+                iconEmoji: 'Icono / Emoji',
+                addProjectBtn: 'Añadir Proyecto',
+                mediaTitle: 'Galería Multimedia (Videos y Fotos)',
+                addNewMedia: 'Añadir Nuevo Contenido',
+                mediaType: 'Tipo de Contenido',
+                photo: 'Foto',
+                video: 'Video',
+                uploadFromDevice: 'Subir desde el Dispositivo',
+                caption: 'Título',
+                addMediaBtn: 'Añadir Contenido',
+                programmersTitle: 'Programadores',
+                addNewProgrammer: 'Añadir Nuevo Programador',
+                name: 'Nombre',
+                role: 'Rol',
+                uploadPhoto: 'Subir Foto desde el Dispositivo',
+                projectNameOptional: 'Nombre del Proyecto (opcional)',
+                projectNamePlaceholder: 'Escribe el nombre de un proyecto',
+                addProgrammerBtn: 'Añadir Programador',
+                footer: 'Sistema de Registro de Programadores',
+                projectsLabel: 'Proyectos:',
+                by: 'por',
+                editProgrammer: 'Editar Programador',
+                editProject: 'Editar Proyecto',
+                editMedia: 'Editar Contenido',
+                projectsPerLine: 'Proyectos (uno por línea)',
+                replaceMedia: 'Reemplazar Contenido',
+                incorrectPassword: 'Contraseña incorrecta',
+                selectPhoto: 'Por favor, selecciona una foto',
+                selectFile: 'Por favor, selecciona un archivo',
+                errorSavingProgrammer: 'Error al guardar el programador',
+                errorSavingProject: 'Error al guardar el proyecto',
+                errorSavingMedia: 'Error al guardar el contenido',
+                errorUpdating: 'Error al actualizar',
+                errorDeleting: 'Error al eliminar',
+                confirmDelete: '¿Seguro que quieres eliminar esto?',
+                roleFullStack: 'Desarrollo Full Stack',
+                roleFrontend: 'Desarrollo Frontend',
+                roleBackend: 'Desarrollo Backend',
+                roleDevOps: 'Ingeniería DevOps',
+                sampleDesc1: 'Una plataforma completa de compras en línea con integración de pagos.',
+                sampleDesc2: 'Sitio web moderno y adaptable con animaciones interactivas.',
+                sampleDesc3: 'Arquitectura de microservicios escalable con balanceo de carga.',
+                sampleDesc4: 'Proceso de despliegue automatizado con pruebas y monitoreo.',
+                sampleCap1: 'Espacio de Programación',
+                sampleCap2: 'Código en el Portátil',
+                sampleCap3: 'Programando',
+                sampleCap4: 'Área de Trabajo',
+                sampleCap5: 'Video de Demostración',
+                sampleCap6: 'Demostración del Proyecto'
+            }
+        };
+
+        const savedLang = localStorage.getItem('siteLang');
+        let currentLang = savedLang === 'en' || savedLang === 'es'
+            ? savedLang
+            : ((navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en');
+
+        function t(key) {
+            return translations[currentLang][key] ?? translations.en[key] ?? key;
+        }
+
+        function applyTranslations(root = document) {
+            root.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t(el.getAttribute('data-i18n'));
+            });
+            root.querySelectorAll('[data-i18n-html]').forEach(el => {
+                el.innerHTML = t(el.getAttribute('data-i18n-html'));
+            });
+            root.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+            });
+            root.querySelectorAll('[data-programmer]').forEach(el => {
+                el.textContent = t('by') + ' ' + el.getAttribute('data-programmer');
+            });
+            const roleCards = root.matches?.('.project-card[data-role]') ? [root] : [];
+            roleCards.push(...root.querySelectorAll('.project-card[data-role]'));
+            roleCards.forEach(translateRoleOnCard);
+        }
+
+        /* ---------- Role translation (text typed in the Role / editRole field) ---------- */
+        // Common roles, gender-neutral in Spanish. "alt" lists other ways people may type them.
+        const ROLE_PHRASES = [
+            { en: 'Full Stack Developer', es: 'Desarrollo Full Stack', alt: ['desarrollador full stack', 'desarrolladora full stack', 'full-stack developer', 'fullstack developer'] },
+            { en: 'Frontend Developer', es: 'Desarrollo Frontend', alt: ['desarrollador frontend', 'desarrolladora frontend', 'front-end developer', 'front end developer'] },
+            { en: 'Backend Developer', es: 'Desarrollo Backend', alt: ['desarrollador backend', 'desarrolladora backend', 'back-end developer', 'back end developer'] },
+            { en: 'DevOps Engineer', es: 'Ingeniería DevOps', alt: ['ingeniero devops', 'ingeniera devops'] },
+            { en: 'Web Developer', es: 'Desarrollo Web', alt: ['desarrollador web', 'desarrolladora web'] },
+            { en: 'Software Developer', es: 'Desarrollo de Software', alt: ['desarrollador de software', 'desarrolladora de software'] },
+            { en: 'Software Engineer', es: 'Ingeniería de Software', alt: ['ingeniero de software', 'ingeniera de software'] },
+            { en: 'Mobile Developer', es: 'Desarrollo Móvil', alt: ['desarrollador movil', 'desarrolladora movil', 'app developer'] },
+            { en: 'Game Developer', es: 'Desarrollo de Videojuegos', alt: ['desarrollador de videojuegos', 'desarrolladora de videojuegos'] },
+            { en: 'AI Developer', es: 'Desarrollo de IA', alt: ['desarrollador de ia', 'desarrolladora de ia'] },
+            { en: 'UI/UX Designer', es: 'Diseño UI/UX', alt: ['ux/ui designer', 'diseñador ui/ux', 'diseñadora ui/ux', 'diseñador ux/ui', 'diseñadora ux/ui'] },
+            { en: 'Graphic Designer', es: 'Diseño Gráfico', alt: ['diseñador grafico', 'diseñadora grafica'] },
+            { en: 'Web Designer', es: 'Diseño Web', alt: ['diseñador web', 'diseñadora web'] },
+            { en: 'PCB Designer', es: 'Diseño de PCB', alt: ['diseñador de pcb', 'diseñadora de pcb', 'diseñador pcb', 'diseñadora pcb'] },
+            { en: 'Hardware Engineer', es: 'Ingeniería de Hardware', alt: ['ingeniero de hardware', 'ingeniera de hardware'] },
+            { en: 'Data Analyst', es: 'Análisis de Datos', alt: ['analista de datos'] },
+            { en: 'Data Scientist', es: 'Ciencia de Datos', alt: ['cientifico de datos', 'cientifica de datos'] },
+            { en: 'Database Administrator', es: 'Administración de Bases de Datos', alt: ['administrador de bases de datos', 'administradora de bases de datos', 'dba'] },
+            { en: 'Network Administrator', es: 'Administración de Redes', alt: ['administrador de redes', 'administradora de redes'] },
+            { en: 'Cybersecurity Specialist', es: 'Especialista en Ciberseguridad', alt: ['security specialist'] },
+            { en: 'QA Tester', es: 'Pruebas de Calidad (QA)', alt: ['tester', 'qa engineer'] },
+            { en: 'Technical Support', es: 'Soporte Técnico', alt: ['tech support', 'it support'] },
+            { en: 'Project Manager', es: 'Gestión de Proyectos', alt: ['gestor de proyectos', 'gestora de proyectos', 'jefe de proyecto', 'jefa de proyecto'] },
+            { en: 'Team Leader', es: 'Liderazgo de Equipo', alt: ['team lead', 'lider de equipo', 'lider del equipo'] },
+            { en: 'Programmer', es: 'Programación', alt: ['programador', 'programadora'] },
+            { en: 'Developer', es: 'Desarrollo', alt: ['desarrollador', 'desarrolladora'] },
+            { en: 'Student', es: 'Estudiante', alt: [] },
+            { en: 'Teacher', es: 'Docente', alt: ['profesor', 'profesora', 'maestro', 'maestra'] }
+        ];
+
+        const normalizeText = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+
+        const ROLE_LOOKUP = new Map();
+        ROLE_PHRASES.forEach(entry => {
+            [entry.en, entry.es, ...entry.alt].forEach(v => ROLE_LOOKUP.set(normalizeText(v), entry));
+        });
+
+        function guessLanguage(text) {
+            if (/[ñáéíóú¿¡]/i.test(text)) return 'es';
+            const spanishWords = /\b(de|del|la|el|los|las|y|en|para|con|desarrollador\w*|programador\w*|ingenier\w*|diseñ\w*|disen\w*|analista|tecnic\w*|administrador\w*|gestor\w*|lider|jef\w*|estudiante|profesor\w*|soporte|redes|datos)\b/i;
+            return spanishWords.test(normalizeText(text)) ? 'es' : 'en';
+        }
+
+        async function machineTranslate(text, from, to) {
+            const cacheKey = `tr:${from}:${to}:${text}`;
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) return cached;
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 6000);
+                const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
+                const res = await fetch(url, { signal: controller.signal });
+                clearTimeout(timer);
+                const data = await res.json();
+                const out = data?.responseData?.translatedText;
+                if (Number(data?.responseStatus) === 200 && out && !/MYMEMORY WARNING/i.test(out)) {
+                    localStorage.setItem(cacheKey, out);
+                    return out;
+                }
+            } catch (err) {
+                console.warn('Role translation unavailable, showing original text:', err);
+            }
+            return text; // fall back to what was typed
+        }
+
+        async function translateRole(text, target) {
+            const hit = ROLE_LOOKUP.get(normalizeText(text));
+            if (hit) return hit[target];
+            const source = guessLanguage(text);
+            if (source === target) return text;
+            return machineTranslate(text, source, target);
+        }
+
+        // The original typed role stays in data-role (and in the database); only the displayed text changes.
+        async function translateRoleOnCard(card) {
+            const roleP = card.querySelector('.project-content > .project-author');
+            const original = card.getAttribute('data-role');
+            if (!roleP || !original) return;
+            const lang = currentLang;
+            const translated = await translateRole(original, lang);
+            if (lang === currentLang && card.getAttribute('data-role') === original) {
+                roleP.textContent = translated;
+            }
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('siteLang', lang);
+            document.documentElement.lang = lang;
+            applyTranslations();
+            document.querySelectorAll('#langToggle .lang-opt').forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.lang === lang);
+            });
+        }
+
+        document.getElementById('langToggle').addEventListener('click', () => {
+            setLanguage(currentLang === 'en' ? 'es' : 'en');
+        });
+
+        setLanguage(currentLang);
+
+        /* ================= Mobile menu ================= */
+        const hamburger = document.getElementById('hamburger');
+        const navMenu = document.getElementById('navMenu');
+
+        function setMenuOpen(open) {
+            navMenu.classList.toggle('active', open);
+            hamburger.classList.toggle('active', open);
+            hamburger.setAttribute('aria-expanded', String(open));
+            document.body.classList.toggle('menu-open', open);
+        }
+
+        hamburger.addEventListener('click', () => setMenuOpen(!navMenu.classList.contains('active')));
+        navMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenuOpen(false)));
+        document.getElementById('adminToggle').addEventListener('click', () => setMenuOpen(false));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenuOpen(false); });
+        document.addEventListener('click', e => {
+            if (navMenu.classList.contains('active') && !e.target.closest('header')) setMenuOpen(false);
+        });
+        window.matchMedia('(min-width: 769px)').addEventListener('change', e => { if (e.matches) setMenuOpen(false); });
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function openAdminModal() {
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('adminPasswordInput').focus();
+            document.getElementById('adminModalOverlay').classList.add('active');
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModalOverlay').classList.remove('active');
+        }
+
+        function toggleAdminVisibility() {
+            if (isAdmin) {
+                document.body.classList.add('admin-visible');
+            } else {
+                document.body.classList.remove('admin-visible');
+            }
+        }
+
+        function checkAdmin() {
+            return isAdmin;
+        }
+
+        document.getElementById('adminModalLogin').addEventListener('click', function() {
+            const password = document.getElementById('adminPasswordInput').value;
+            if (password === ADMIN_PASSWORD) {
+                isAdmin = true;
+                document.body.classList.add('admin-visible');
+                toggleAdminVisibility();
+                closeAdminModal();
+            } else {
+                alert(t('incorrectPassword'));
+            }
+        });
+
+        document.getElementById('adminModalCancel').addEventListener('click', closeAdminModal);
+        document.getElementById('adminModalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeAdminModal();
+        });
+
+        document.getElementById('adminToggle').addEventListener('click', function() {
+            if (isAdmin) {
+                isAdmin = false;
+                document.body.classList.remove('admin-visible');
+                toggleAdminVisibility();
+                return;
+            }
+            openAdminModal();
+        });
+
+        document.getElementById('addProgrammerForm').addEventListener('submit', async function(e) {
+            if (!checkAdmin()) {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            const name = document.getElementById('programmerName').value;
+            const role = document.getElementById('programmerRole').value;
+            const file = document.getElementById('programmerPhoto').files[0];
+            const projectName = document.getElementById('programmerProjectName').value;
+
+            if (!file) {
+                alert(t('selectPhoto'));
+                return;
+            }
+
+            try {
+                const photoBase64 = await readFileAsBase64(file);
+                const { data, error } = await supabase
+                    .from('programmers')
+                    .insert([{ name, role, photo: photoBase64 }])
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                const card = document.createElement('div');
+                card.className = 'project-card';
+                card.setAttribute('data-id', data.id);
+                card.setAttribute('data-name', name);
+                card.setAttribute('data-role', role);
+                card.innerHTML = `
+                    <div class="project-image">
+                        <img src="${photoBase64}" alt="${name}" style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div class="project-content">
+                        <h3>${name}</h3>
+                        <p class="project-author">${role}</p>
+                        <div class="programmer-projects">
+                            <h4 data-i18n="projectsLabel">Projects:</h4>
+                            <ul></ul>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('programmersGrid').appendChild(card);
+                addAdminButtons(card, 'programmer');
+
+                if (projectName.trim()) {
+                    const { data: projectData, error: projectError } = await supabase
+                        .from('projects')
+                        .insert([{ name: projectName.trim(), programmer: name, description: '' }])
+                        .select()
+                        .single();
+
+                    if (!projectError && projectData) {
+                        const programmerCard = document.querySelector(`.project-card[data-name="${name}"]`);
+                        if (programmerCard) {
+                            const projectsList = programmerCard.querySelector('.programmer-projects ul');
+                            if (projectsList) {
+                                const li = document.createElement('li');
+                                li.textContent = projectName.trim();
+                                projectsList.appendChild(li);
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error saving programmer:', error);
+                alert(t('errorSavingProgrammer'));
+            }
+
+            this.reset();
+        });
+
+        document.getElementById('addProjectForm').addEventListener('submit', async function(e) {
+            if (!checkAdmin()) {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            const name = document.getElementById('projectName').value;
+            const programmer = document.getElementById('projectProgrammer').value;
+            const description = document.getElementById('projectDescription').value;
+            const icon = document.getElementById('projectIcon').value;
+
+            const gradients = [
+                'linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #a855f7 100%)',
+                'linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%)',
+                'linear-gradient(135deg, #22d3ee 0%, #d946ef 100%)'
+            ];
+            const gradient = gradients[Math.floor(Math.random() * gradients.length)];
+
+            try {
+                const { data, error } = await supabase
+                    .from('projects')
+                    .insert([{ name, programmer, description, icon }])
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                const item = document.createElement('div');
+                item.className = 'news-card';
+                item.setAttribute('data-id', data.id);
+                item.innerHTML = `
+                    <div class="news-image" style="background: ${gradient};">
+                        <span style="font-size:4rem;color:var(--white);">${icon}</span>
+                    </div>
+                    <div class="news-content">
+                        <h4>${name}</h4>
+                        <p class="project-author" data-programmer="${programmer}">${t('by')} ${programmer}</p>
+                        <p>${description}</p>
+                    </div>
+                `;
+                document.getElementById('projectsList').appendChild(item);
+                addAdminButtons(item, 'project');
+
+                const programmerCard = document.querySelector(`.project-card[data-name="${programmer}"]`);
+                if (programmerCard) {
+                    const projectsList = programmerCard.querySelector('.programmer-projects ul');
+                    if (projectsList) {
+                        const li = document.createElement('li');
+                        li.textContent = name;
+                        projectsList.appendChild(li);
+                    }
+                }
+            } catch (error) {
+                console.error('Error saving project:', error);
+                alert(t('errorSavingProject'));
+            }
+
+            this.reset();
+        });
+
+        document.getElementById('addMediaForm').addEventListener('submit', async function(e) {
+            if (!checkAdmin()) {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            const type = document.getElementById('mediaType').value;
+            const file = document.getElementById('mediaFile').files[0];
+            const caption = document.getElementById('mediaCaption').value;
+
+            if (!file) {
+                alert(t('selectFile'));
+                return;
+            }
+
+            try {
+                const src = await readFileAsBase64(file);
+                const { data, error } = await supabase
+                    .from('media')
+                    .insert([{ type, src, caption }])
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                const item = document.createElement('div');
+                item.className = 'project-card';
+                item.setAttribute('data-id', data.id);
+
+                if (type === 'photo') {
+                    item.innerHTML = `
+                        <div class="project-image">
+                            <img src="${src}" alt="${caption}" style="width:100%;height:100%;object-fit:cover;">
+                        </div>
+                        <div class="project-content">
+                            <p>${caption}</p>
+                        </div>
+                    `;
+                } else {
+                    item.innerHTML = `
+                        <div class="project-image">
+                            <video controls style="width:100%;height:100%;object-fit:cover;">
+                                <source src="${src}" type="${file.type}">
+                                Your browser does not support the video tag.
+                            </video>
+                        </div>
+                        <div class="project-content">
+                            <p>${caption}</p>
+                        </div>
+                    `;
+                }
+
+                const slide = document.createElement('div');
+                slide.className = 'media-slide';
+                slide.appendChild(item);
+                document.getElementById('mediaTrack').appendChild(slide);
+                addAdminButtons(item, 'media');
+                createMediaDots();
+            } catch (error) {
+                console.error('Error saving media:', error);
+                alert(t('errorSavingMedia'));
+            }
+
+            this.reset();
+        });
+
+        const initialProjects = [
+            { name: 'E-Commerce Platform', programmer: 'Alice Johnson' },
+            { name: 'Company Website Redesign', programmer: 'Bob Smith' },
+            { name: 'API Gateway Service', programmer: 'Carol Williams' },
+            { name: 'CI/CD Pipeline', programmer: 'David Brown' }
+        ];
+
+        initialProjects.forEach(project => {
+            const programmerCard = document.querySelector(`.project-card[data-name="${project.programmer}"]`);
+            if (programmerCard) {
+                const projectsList = programmerCard.querySelector('.programmer-projects ul');
+                if (projectsList) {
+                    const li = document.createElement('li');
+                    li.textContent = project.name;
+                    projectsList.appendChild(li);
+                }
+            }
+        });
+
+        let currentEditItem = null;
+        let currentEditType = null;
+
+        const editModal = document.getElementById('editModal');
+        const editModalTitle = document.getElementById('editModalTitle');
+        const editModalBody = document.getElementById('editModalBody');
+        const saveEditBtn = document.getElementById('saveEditBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+        function openEditModal(type, item) {
+            currentEditType = type;
+            currentEditItem = item;
+            editModal.classList.add('active');
+
+            if (type === 'programmer') {
+                const name = item.getAttribute('data-name');
+                const role = item.getAttribute('data-role');
+                const imgSrc = item.querySelector('.project-image img')?.src || '';
+                editModalTitle.textContent = t('editProgrammer');
+                const projectsList = item.querySelector('.programmer-projects ul');
+                const projectsText = Array.from(projectsList.querySelectorAll('li')).map(li => li.textContent).join('\n');
+                editModalBody.innerHTML = `
+                    <div class="form-group">
+                        <label>${t('name')}</label>
+                        <input type="text" id="editName" value="${name}">
+                    </div>
+                    <div class="form-group">
+                        <label>${t('role')}</label>
+                        <input type="text" id="editRole" value="${role}">
+                    </div>
+                    <div class="form-group">
+                        <label>${t('photo')}</label>
+                        <input type="file" id="editPhoto" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label>${t('projectsPerLine')}</label>
+                        <textarea id="editProjects">${projectsText}</textarea>
+                    </div>
+                `;
+            } else if (type === 'project') {
+                const name = item.querySelector('h4')?.textContent || '';
+                const authorP = item.querySelector('.project-author');
+                const author = authorP?.dataset.programmer ?? authorP?.textContent?.replace(/^(by|por) /, '') ?? '';
+                const description = authorP?.nextElementSibling?.textContent || '';
+                const icon = item.querySelector('.news-image span')?.textContent || '💻';
+                editModalTitle.textContent = t('editProject');
+                editModalBody.innerHTML = `
+                    <div class="form-group">
+                        <label>${t('projectName')}</label>
+                        <input type="text" id="editProjectName" value="${name}">
+                    </div>
+                    <div class="form-group">
+                        <label>${t('programmer')}</label>
+                        <input type="text" id="editProjectProgrammer" value="${author}">
+                    </div>
+                    <div class="form-group">
+                        <label>${t('description')}</label>
+                        <textarea id="editProjectDescription">${description}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>${t('iconEmoji')}</label>
+                        <input type="text" id="editProjectIcon" value="${icon}">
+                    </div>
+                `;
+            } else if (type === 'media') {
+                const caption = item.querySelector('p')?.textContent || '';
+                const img = item.querySelector('img');
+                const video = item.querySelector('video');
+                const currentSrc = img?.src || video?.querySelector('source')?.src || '';
+                editModalTitle.textContent = t('editMedia');
+                editModalBody.innerHTML = `
+                    <div class="form-group">
+                        <label>${t('caption')}</label>
+                        <input type="text" id="editMediaCaption" value="${caption}">
+                    </div>
+                    <div class="form-group">
+                        <label>${t('replaceMedia')}</label>
+                        <input type="file" id="editMediaFile" accept="image/*,video/*">
+                    </div>
+                `;
+            }
+        }
+
+        function closeEditModal() {
+            editModal.classList.remove('active');
+            currentEditItem = null;
+            currentEditType = null;
+        }
+
+        saveEditBtn.addEventListener('click', async function() {
+            if (!currentEditItem || !currentEditType) return;
+            const id = currentEditItem.getAttribute('data-id');
+
+            try {
+                if (currentEditType === 'programmer') {
+                    const name = document.getElementById('editName').value;
+                    const role = document.getElementById('editRole').value;
+                    const photoFile = document.getElementById('editPhoto').files[0];
+
+                    const updates = { name, role };
+                    if (photoFile) {
+                        updates.photo = await readFileAsBase64(photoFile);
+                    }
+
+                    const { error } = await supabase.from('programmers').update(updates).eq('id', id);
+                    if (error) throw error;
+
+                    currentEditItem.setAttribute('data-name', name);
+                    currentEditItem.setAttribute('data-role', role);
+                    currentEditItem.querySelector('h3').textContent = name;
+                    currentEditItem.querySelector('.project-author').textContent = role;
+                    translateRoleOnCard(currentEditItem);
+
+                    const projectsList = currentEditItem.querySelector('.programmer-projects ul');
+                    projectsList.innerHTML = '';
+                    const projectsText = document.getElementById('editProjects').value;
+                    projectsText.split('\n').filter(p => p.trim()).forEach(p => {
+                        const li = document.createElement('li');
+                        li.textContent = p.trim();
+                        projectsList.appendChild(li);
+                    });
+
+                    if (updates.photo) {
+                        currentEditItem.querySelector('.project-image img').src = updates.photo;
+                    }
+
+                } else if (currentEditType === 'project') {
+                    const name = document.getElementById('editProjectName').value;
+                    const programmer = document.getElementById('editProjectProgrammer').value;
+                    const description = document.getElementById('editProjectDescription').value;
+                    const icon = document.getElementById('editProjectIcon').value;
+
+                    const { error } = await supabase.from('projects').update({
+                        name,
+                        programmer,
+                        description,
+                        icon
+                    }).eq('id', id);
+                    if (error) throw error;
+
+                    currentEditItem.querySelector('h4').textContent = name;
+                    const bylineP = currentEditItem.querySelector('.project-author');
+                    bylineP.setAttribute('data-programmer', programmer);
+                    bylineP.textContent = t('by') + ' ' + programmer;
+                    const descP = currentEditItem.querySelector('.news-content p:not(.project-author)');
+                    descP.removeAttribute('data-i18n');
+                    descP.textContent = description;
+                    const newsImageSpan = currentEditItem.querySelector('.news-image span');
+                    if (newsImageSpan) {
+                        newsImageSpan.textContent = icon;
+                    }
+
+                    const oldProgrammer = currentEditItem.getAttribute('data-project-programmer');
+                    if (oldProgrammer !== programmer) {
+                        const oldCard = document.querySelector(`.project-card[data-name="${oldProgrammer}"]`);
+                        const newCard = document.querySelector(`.project-card[data-name="${programmer}"]`);
+                        
+                        if (oldCard) {
+                            const projectsList = oldCard.querySelector('.programmer-projects ul');
+                            const items = projectsList.querySelectorAll('li');
+                            items.forEach(li => {
+                                if (li.textContent === currentEditItem.querySelector('h4').textContent) {
+                                    li.remove();
+                                }
+                            });
+                        }
+
+                        if (newCard) {
+                            const projectsList = newCard.querySelector('.programmer-projects ul');
+                            const li = document.createElement('li');
+                            li.textContent = name;
+                            projectsList.appendChild(li);
+                        }
+
+                        currentEditItem.setAttribute('data-project-programmer', programmer);
+                    }
+
+                } else if (currentEditType === 'media') {
+                    const caption = document.getElementById('editMediaCaption').value;
+                    const mediaFile = document.getElementById('editMediaFile').files[0];
+
+                    let src = null;
+                    if (mediaFile) {
+                        src = await readFileAsBase64(mediaFile);
+                    }
+
+                    const updates = { caption };
+                    if (src) {
+                        updates.src = src;
+                    }
+
+                    const { error } = await supabase.from('media').update(updates).eq('id', id);
+                    if (error) throw error;
+
+                    const captionP = currentEditItem.querySelector('.project-content p');
+                    captionP.removeAttribute('data-i18n');
+                    captionP.textContent = caption;
+
+                    if (src) {
+                        const projectImage = currentEditItem.querySelector('.project-image');
+                        if (projectImage) {
+                            if (mediaFile.type.startsWith('image/')) {
+                                projectImage.innerHTML = '<img src="' + src + '" alt="' + caption + '" style="width:100%;height:100%;object-fit:cover;">';
+                            } else if (mediaFile.type.startsWith('video/')) {
+                                projectImage.innerHTML = '<video controls style="width:100%;height:100%;object-fit:cover;"><source src="' + src + '" type="' + mediaFile.type + '">Your browser does not support the video tag.</video>';
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating:', error);
+                alert(t('errorUpdating'));
+            }
+
+            closeEditModal();
+        });
+
+        cancelEditBtn.addEventListener('click', closeEditModal);
+
+        function addAdminButtons(card, type) {
+            applyTranslations(card);
+            const editBtn = document.createElement('button');
+            editBtn.className = 'edit-btn admin-only';
+            editBtn.setAttribute('data-i18n', 'edit');
+            editBtn.textContent = t('edit');
+            editBtn.addEventListener('click', () => openEditModal(type, card));
+            card.style.position = 'relative';
+            card.appendChild(editBtn);
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn admin-only';
+            deleteBtn.setAttribute('data-i18n', 'delete');
+            deleteBtn.textContent = t('delete');
+            deleteBtn.addEventListener('click', async () => {
+                if (confirm(t('confirmDelete'))) {
+                    const id = card.getAttribute('data-id');
+                    if (id) {
+                        const table = type === 'programmer' ? 'programmers' : type === 'project' ? 'projects' : 'media';
+                        const { error } = await supabase.from(table).delete().eq('id', id);
+                        if (error) {
+                            console.error('Error deleting:', error);
+                            alert(t('errorDeleting'));
+                            return;
+                        }
+                    }
+
+                    if (type === 'media') {
+                        const slide = card.closest('.media-slide');
+                        if (slide) slide.remove();
+                        const slides = getMediaSlides();
+                        if (currentMediaIndex >= slides.length) {
+                            currentMediaIndex = Math.max(0, slides.length - 1);
+                        }
+                        createMediaDots();
+                    } else if (type === 'programmer') {
+                        const name = card.getAttribute('data-name');
+                        const option = Array.from(document.getElementById('projectProgrammer').options).find(opt => opt.value === name);
+                        if (option) option.remove();
+                    }
+                    if (type !== 'media' || !card.closest('.media-slide')) {
+                        card.remove();
+                    }
+                }
+            });
+            card.appendChild(deleteBtn);
+        }
+
+
+
+        const mediaCarousel = document.getElementById('mediaCarousel');
+        const mediaTrack = document.getElementById('mediaTrack');
+        const mediaDotsContainer = document.getElementById('mediaDots');
+        const mediaPrev = document.getElementById('mediaPrev');
+        const mediaNext = document.getElementById('mediaNext');
+        let currentMediaIndex = 0;
+
+        function getMediaSlides() {
+            return Array.from(mediaTrack.querySelectorAll('.media-slide'));
+        }
+
+        function updateMediaCarousel() {
+            const slides = getMediaSlides();
+            if (!slides.length) return;
+            mediaTrack.style.transform = 'translateX(-' + (currentMediaIndex * 100) + '%)';
+            slides.forEach((slide, index) => {
+                const dot = mediaDotsContainer.children[index];
+                if (dot) {
+                    dot.classList.toggle('active', index === currentMediaIndex);
+                }
+            });
+        }
+
+        function createMediaDots() {
+            const slides = getMediaSlides();
+            mediaDotsContainer.innerHTML = '';
+            slides.forEach((_, index) => {
+                const dot = document.createElement('button');
+                dot.className = 'media-dot';
+                dot.addEventListener('click', () => {
+                    currentMediaIndex = index;
+                    updateMediaCarousel();
+                });
+                mediaDotsContainer.appendChild(dot);
+            });
+            updateMediaCarousel();
+        }
+
+        mediaPrev.addEventListener('click', () => {
+            const slides = getMediaSlides();
+            currentMediaIndex = (currentMediaIndex - 1 + slides.length) % slides.length;
+            updateMediaCarousel();
+        });
+
+        mediaNext.addEventListener('click', () => {
+            const slides = getMediaSlides();
+            currentMediaIndex = (currentMediaIndex + 1) % slides.length;
+            updateMediaCarousel();
+        });
+
+        createMediaDots();
+
+        let mediaAutoPlay = setInterval(() => {
+            const slides = getMediaSlides();
+            currentMediaIndex = (currentMediaIndex + 1) % slides.length;
+            updateMediaCarousel();
+        }, 4000);
+
+        mediaCarousel.addEventListener('mouseenter', () => {
+            clearInterval(mediaAutoPlay);
+        });
+
+        mediaCarousel.addEventListener('mouseleave', () => {
+            mediaAutoPlay = setInterval(() => {
+                const slides = getMediaSlides();
+                currentMediaIndex = (currentMediaIndex + 1) % slides.length;
+                updateMediaCarousel();
+            }, 4000);
+        });
+
+        async function loadFromSupabase() {
+            try {
+                const { data: programmers, error: programmersError } = await supabase.from('programmers').select('*');
+                if (programmersError) throw programmersError;
+
+                if (programmers && programmers.length > 0) {
+                    const grid = document.getElementById('programmersGrid');
+                    grid.innerHTML = '';
+                    programmers.forEach(p => {
+                        const card = document.createElement('div');
+                        card.className = 'project-card';
+                        card.setAttribute('data-id', p.id);
+                        card.setAttribute('data-name', p.name);
+                        card.setAttribute('data-role', p.role);
+                        card.innerHTML = `
+                            <div class="project-image">
+                                <img src="${p.photo || 'https://i.pravatar.cc/300?img=1'}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;">
+                            </div>
+                            <div class="project-content">
+                                <h3>${p.name}</h3>
+                                <p class="project-author">${p.role}</p>
+                                <div class="programmer-projects">
+                                    <h4 data-i18n="projectsLabel">Projects:</h4>
+                                    <ul></ul>
+                                </div>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                        addAdminButtons(card, 'programmer');
+                    });
+                }
+
+                const { data: projects, error: projectsError } = await supabase.from('projects').select('*');
+                if (projectsError) throw projectsError;
+
+                if (projects && projects.length > 0) {
+                    const list = document.getElementById('projectsList');
+                    list.querySelectorAll('.news-card').forEach(c => c.remove());
+
+                    projects.forEach(project => {
+                        const gradients = [
+                            'linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #a855f7 100%)',
+                            'linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%)',
+                            'linear-gradient(135deg, #22d3ee 0%, #d946ef 100%)'
+                        ];
+                        const gradient = gradients[Math.floor(Math.random() * gradients.length)];
+                        const item = document.createElement('div');
+                        item.className = 'news-card';
+                        item.setAttribute('data-id', project.id);
+                        item.innerHTML = `
+                            <div class="news-image" style="background: ${gradient};">
+                                <span style="font-size:4rem;color:var(--white);">${project.icon || '💻'}</span>
+                            </div>
+                            <div class="news-content">
+                                <h4>${project.name}</h4>
+                                <p class="project-author" data-programmer="${project.programmer}">${t('by')} ${project.programmer}</p>
+                                <p>${project.description || ''}</p>
+                            </div>
+                        `;
+                        list.appendChild(item);
+                        addAdminButtons(item, 'project');
+                    });
+
+                    const programmerCards = document.querySelectorAll('#programmersGrid .project-card');
+                    programmerCards.forEach(card => {
+                        const name = card.getAttribute('data-name');
+                        const projectsList = card.querySelector('.programmer-projects ul');
+                        if (projectsList) {
+                            projectsList.innerHTML = '';
+                            projects.forEach(project => {
+                                if (project.programmer === name) {
+                                    const li = document.createElement('li');
+                                    li.textContent = project.name;
+                                    projectsList.appendChild(li);
+                                }
+                            });
+                        }
+                    });
+                }
+
+                const { data: media, error: mediaError } = await supabase.from('media').select('*');
+                if (mediaError) throw mediaError;
+
+                if (media && media.length > 0) {
+                    const track = document.getElementById('mediaTrack');
+                    track.querySelectorAll('.media-slide').forEach(s => s.remove());
+
+                    media.forEach(m => {
+                        const item = document.createElement('div');
+                        item.className = 'project-card';
+                        item.setAttribute('data-id', m.id);
+                        if (m.type === 'photo') {
+                            item.innerHTML = `
+                                <div class="project-image">
+                                    <img src="${m.src}" alt="${m.caption || ''}" style="width:100%;height:100%;object-fit:cover;">
+                                </div>
+                                <div class="project-content">
+                                    <p>${m.caption || ''}</p>
+                                </div>
+                            `;
+                        } else {
+                            item.innerHTML = `
+                                <div class="project-image">
+                                    <video controls style="width:100%;height:100%;object-fit:cover;">
+                                        <source src="${m.src}" type="video/mp4">
+                                        Your browser does not support the video tag.
+                                    </video>
+                                </div>
+                                <div class="project-content">
+                                    <p>${m.caption || ''}</p>
+                                </div>
+                            `;
+                        }
+                        const slide = document.createElement('div');
+                        slide.className = 'media-slide';
+                        slide.appendChild(item);
+                        track.appendChild(slide);
+                        addAdminButtons(item, 'media');
+                    });
+                    createMediaDots();
+                    updateMediaCarousel();
+                }
+            } catch (error) {
+                console.error('Error loading data from Supabase:', error);
+            }
+        }
+
+        loadFromSupabase();
+    </script>
+</body>
+</html>
